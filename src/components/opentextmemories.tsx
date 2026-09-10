@@ -28,7 +28,7 @@ export default function OpentextMemories() {
           <SectionHeader
             topText="Memories"
             bottomText="Summary of my journey"
-            description="Beyond the tokens and components, what stays with me are the people, the office afternoons, and the little moments that made it all worthwhile."
+            description="I had a genuinely good time here — surrounded by a supportive team and mentors who cheered me on, made room for me to grow, and made every day worthwhile."
           />
           <Image
             src="/images/opentext/CARD_middle.png"
