@@ -80,7 +80,7 @@ export default function Homework() {
               <Link href="/opentext" className="text-section-subheader workcard__subtitle">
                 <h3>Opentext</h3>
               </Link>
-              <p className="text-body workcard__meta">Design System, Internship Work, 2023</p>
+              <p className="text-body workcard__meta">Design System, Work, 2023</p>
             </header>
 
             <Link href="/opentext" className="workcard__thumb workcard__thumb_4" aria-label="Opentext thumbnail placeholder">

@@ -32,11 +32,11 @@ export default function OpentextBackground() {
             </div>
             <div className="opentext__background-content-right">
               <p className="text-body opentext__background-description">
-              I joined the design system team as an intern helping out with polishing the new modes for user preference and accessibility reasons in the Europe.
+              I joined the design system team helping out with polishing the new modes for user preference and accessibility reasons in the Europe.
 
                 <br />
                 <br />
-                Team: 2 Senior Designer, 1 Art Direction, 2 Design Interns
+                Team: 2 Senior Designer, 1 Art Direction, 2 Junior Designers
                 <br />
                 <br />
                 Main Contribution: 
