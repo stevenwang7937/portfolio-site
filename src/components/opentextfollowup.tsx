@@ -10,7 +10,7 @@ export default function OpentextFollowup() {
           <SectionHeader
             topText="Takeaway"
             bottomText="Carrying the knowledge with me"
-            description="For legal and user experience reasons, more and more softwares provide different color modes that users can select based on their own needs."
+            description="The habits I built here — thinking in tokens, modes, and reusable rules — stuck with me, shaping how I approach every design problem since."
           />
           <div className="opentext__followup-left-content">
             <Image

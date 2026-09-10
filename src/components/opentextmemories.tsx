@@ -28,7 +28,7 @@ export default function OpentextMemories() {
           <SectionHeader
             topText="Memories"
             bottomText="Summary of my journey"
-            description="For legal and user experience reasons, more and more softwares provide different color modes that users can select based on their own needs."
+            description="Beyond the tokens and components, what stays with me are the people, the office afternoons, and the little moments that made it all worthwhile."
           />
           <Image
             src="/images/opentext/CARD_middle.png"
