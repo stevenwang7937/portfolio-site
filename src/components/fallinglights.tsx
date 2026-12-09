@@ -33,6 +33,8 @@ export type FallingLightsProps = {
   interactive?: boolean;
   /** Seconds for the scene to fade in. */
   introSeconds?: number;
+  /** Set true while the screen is leaving: the fall accelerates into a warp. */
+  exiting?: boolean;
   /** Called once the first frame has been drawn. */
   onReady?: () => void;
 };
@@ -49,9 +51,13 @@ const POINT_VERT = /* glsl */ `
   uniform vec2 uMouse;       // cursor in normalised device coords (-1..1)
   uniform float uMouseOn;    // 0..1, fades out when the cursor leaves
   uniform float uAspect;
+  uniform vec2 uVanish;      // screen point the fall heads toward (NDC)
+  uniform float uWarp;       // 0..1 exit warp amount
   attribute float aSeed;
   attribute float aScale;
   varying float vAlpha;
+  varying vec2 vDir;
+  varying float vStretch;
 
   void main() {
     // Wrap the point into the cube of side uL centred on the camera.
@@ -84,6 +90,16 @@ const POINT_VERT = /* glsl */ `
     alpha *= 1.0 + glow * 2.6;
     gl_PointSize *= 1.0 + glow * 0.8;
 
+    // Warp streaks: stretch each light along its direction of travel on screen
+    // (radially from the vanishing point); nearer lights streak more.
+    float stretch = uWarp * clamp(16.0 / max(-mv.z, 0.5), 0.0, 8.0);
+    vec2 radial = (ndc - uVanish) * vec2(uAspect, 1.0);
+    vDir = length(radial) > 1e-4 ? normalize(radial) : vec2(1.0, 0.0);
+    vDir.y = -vDir.y;                          // gl_PointCoord's y axis points down
+    vStretch = stretch;
+    gl_PointSize = min(gl_PointSize * (1.0 + stretch), 128.0 * uPixelRatio);
+    alpha *= 1.0 + stretch * 0.35;
+
     vAlpha = alpha * mix(0.75, 1.0, lamp);
     gl_Position = clip;
   }
@@ -92,9 +108,13 @@ const POINT_VERT = /* glsl */ `
 const POINT_FRAG = /* glsl */ `
   uniform vec3 uColor;
   varying float vAlpha;
+  varying vec2 vDir;
+  varying float vStretch;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
-    float r = length(c) * 2.0;
+    // squash across the travel direction: a round dot becomes a streak
+    vec2 rc = vec2(dot(c, vDir), dot(c, vec2(-vDir.y, vDir.x)) * (1.0 + vStretch));
+    float r = length(rc) * 2.0;
     if (r > 1.0) discard;
     float core = exp(-r * r * 9.0);            // hot centre
     float halo = (1.0 - r) * 0.3;             // soft glow
@@ -109,6 +129,7 @@ export default function FallingLights({
   cells,
   interactive = true,
   introSeconds = 1.2,
+  exiting = false,
   onReady,
 }: FallingLightsProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -116,6 +137,11 @@ export default function FallingLights({
   useEffect(() => {
     onReadyRef.current = onReady;
   }, [onReady]);
+  // Read by the render loop without restarting the scene.
+  const exitingRef = useRef(exiting);
+  useEffect(() => {
+    exitingRef.current = exiting;
+  }, [exiting]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -223,6 +249,8 @@ export default function FallingLights({
           uMouse: { value: new THREE.Vector2(0, 0) },
           uMouseOn: { value: 0 },
           uAspect: { value: 1 },
+          uVanish: { value: new THREE.Vector2(0, 0) },
+          uWarp: { value: 0 },
         },
       });
       const points = new THREE.Points(pointGeo, pointMat);
@@ -250,6 +278,7 @@ export default function FallingLights({
       }
 
       // ---------- resize ----------
+      let baseFov = 78;
       const resize = () => {
         const w = host.clientWidth || window.innerWidth;
         const h = host.clientHeight || window.innerHeight;
@@ -258,7 +287,8 @@ export default function FallingLights({
         pointMat.uniforms.uSize.value = h * pixelRatio * 0.085;
         camera.aspect = w / h;
         pointMat.uniforms.uAspect.value = w / h;
-        camera.fov = w / h < 0.8 ? 92 : 78; // wider on portrait phones
+        baseFov = w / h < 0.8 ? 92 : 78; // wider on portrait phones
+        camera.fov = baseFov;
         camera.updateProjectionMatrix();
       };
       const ro = new ResizeObserver(resize);
@@ -273,6 +303,10 @@ export default function FallingLights({
       let raf = 0;
       let readySent = false;
       const fallSpeed = (reduceMotion ? 0.35 : 1) * speed * SPACING;
+      // Exit warp: speed multiplier eases up to WARP_MAX while exiting.
+      const WARP_MAX = reduceMotion ? 2 : 18;
+      let warp = 1;
+      const vanish = new THREE.Vector3();
 
       const frame = () => {
         raf = requestAnimationFrame(frame);
@@ -283,7 +317,16 @@ export default function FallingLights({
         // ease in the fall and the scene brightness
         const intro = Math.min(t / Math.max(introSeconds, 0.01), 1);
         const easedIntro = intro * intro * (3 - 2 * intro);
-        camPos.y -= fallSpeed * dt * (0.25 + 0.75 * easedIntro);
+        const warpTarget = exitingRef.current ? WARP_MAX : 1;
+        warp += (warpTarget - warp) * (1 - Math.exp(-dt * 4));
+        camPos.y -= fallSpeed * warp * dt * (0.25 + 0.75 * easedIntro);
+        // widen the view a little as it speeds up, for a sense of rushing forward
+        const warpAmount = (warp - 1) / Math.max(WARP_MAX - 1, 1);
+        const fov = baseFov + warpAmount * 14;
+        if (Math.abs(camera.fov - fov) > 0.01) {
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
+        }
         camera.position.copy(camPos);
 
         const k = 1 - Math.exp(-dt * 3.5);
@@ -309,6 +352,14 @@ export default function FallingLights({
           camera.rotation.set(-1.15, -0.35, 0);
         }
 
+        if (warpAmount > 0.001) {
+          // where "straight down" lands on screen = the point everything streams from/to
+          camera.updateMatrixWorld();
+          vanish.copy(camPos).y -= 1000;
+          vanish.project(camera);
+          pointMat.uniforms.uVanish.value.set(vanish.x, vanish.y);
+        }
+        pointMat.uniforms.uWarp.value = warpAmount;
         pointMat.uniforms.uTime.value = t;
         pointMat.uniforms.uIntro.value = easedIntro;
         (haze.material as InstanceType<typeof THREE.ShaderMaterial>).uniforms.uIntro.value = easedIntro;
