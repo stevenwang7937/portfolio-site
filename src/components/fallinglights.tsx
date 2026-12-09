@@ -5,10 +5,13 @@ import { useEffect, useRef } from "react";
 /**
  * FallingLights
  *
- * An endless free-fall through a 3D lattice of single flashing light points and thin frames.
+ * An endless free-fall through a 3D lattice of single flashing light points.
  * Because the lattice is regular, rows of lights line up toward vanishing
- * points and form starburst / geometric halos. Moving the cursor turns
- * the camera, so different lattice directions (and patterns) appear.
+ * points and form starburst / geometric halos.
+ *
+ * interactive (default): the cursor turns the camera, so different lattice
+ * directions (and patterns) appear, and lights near the cursor glow brighter.
+ * interactive={false}: fixed view angle, no input (used by the loading screen).
  *
  * The lattice is "infinite": every point is wrapped around the camera in the
  * vertex shader, so a fixed number of points is ever drawn.
@@ -24,13 +27,15 @@ export type FallingLightsProps = {
   speed?: number;
   /** Cells per side of the wrapped lattice cube (detail vs. GPU cost). */
   cells?: number;
-  /** Follow the cursor / touch to rotate the point of view. */
+  /** Follow the cursor / touch to rotate the point of view and light up nearby points. */
   interactive?: boolean;
+  /** Seconds for the scene to fade in. */
+  introSeconds?: number;
   /** Called once the first frame has been drawn. */
   onReady?: () => void;
 };
 
-const SPACING = 4; // world units between lamps
+const SPACING = 4; // world units between lights
 
 const POINT_VERT = /* glsl */ `
   uniform vec3 uCam;
@@ -39,6 +44,9 @@ const POINT_VERT = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uTime;
   uniform float uIntro;
+  uniform vec2 uMouse;       // cursor in normalised device coords (-1..1)
+  uniform float uMouseOn;    // 0..1, fades out when the cursor leaves
+  uniform float uAspect;
   attribute float aSeed;
   attribute float aScale;
   varying float vAlpha;
@@ -65,8 +73,17 @@ const POINT_VERT = /* glsl */ `
     alpha *= mix(0.5, 1.0, clamp(size / minSize, 0.0, 1.0));
     gl_PointSize = clamp(size, minSize, 48.0 * uPixelRatio);
 
+    vec4 clip = projectionMatrix * mv;
+
+    // Lights near the cursor (in screen space) glow brighter and a little larger.
+    vec2 ndc = clip.xy / max(clip.w, 0.0001);
+    vec2 delta = (ndc - uMouse) * vec2(uAspect, 1.0);
+    float glow = exp(-dot(delta, delta) / 0.09) * uMouseOn * step(0.0, clip.w);
+    alpha *= 1.0 + glow * 2.6;
+    gl_PointSize *= 1.0 + glow * 0.8;
+
     vAlpha = alpha * mix(0.75, 1.0, lamp);
-    gl_Position = projectionMatrix * mv;
+    gl_Position = clip;
   }
 `;
 
@@ -83,40 +100,13 @@ const POINT_FRAG = /* glsl */ `
   }
 `;
 
-const LINE_VERT = /* glsl */ `
-  uniform vec3 uCam;
-  uniform float uL;
-  uniform float uIntro;
-  attribute vec3 aCell;
-  attribute float aWeight;
-  varying float vAlpha;
-
-  void main() {
-    vec3 cell = mod(aCell - uCam + 0.5 * uL, uL) - 0.5 * uL + uCam;
-    vec3 p = cell + position;                  // position = offset along the edge
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    float d = length(mv.xyz);
-    float far = 0.5 * uL;
-    float fade = (1.0 - smoothstep(far * 0.2, far * 0.9, d)) * smoothstep(1.0, 9.0, d);
-    vAlpha = fade * aWeight * uIntro;
-    gl_Position = projectionMatrix * mv;
-  }
-`;
-
-const LINE_FRAG = /* glsl */ `
-  uniform vec3 uColor;
-  varying float vAlpha;
-  void main() {
-    gl_FragColor = vec4(uColor, vAlpha);
-  }
-`;
-
 export default function FallingLights({
   className,
   style,
   speed = 2.2,
   cells,
   interactive = true,
+  introSeconds = 1.2,
   onReady,
 }: FallingLightsProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -228,75 +218,34 @@ export default function FallingLights({
           uTime: { value: 0 },
           uIntro: { value: 0 },
           uColor: { value: new THREE.Color(0.86, 0.96, 1.0) },
+          uMouse: { value: new THREE.Vector2(0, 0) },
+          uMouseOn: { value: 0 },
+          uAspect: { value: 1 },
         },
       });
       const points = new THREE.Points(pointGeo, pointMat);
       points.frustumCulled = false;
       scene.add(points);
 
-      // ---------- frames (lines) ----------
-      // Axis edges at every cell, plus face diagonals on a sparser grid —
-      // these converge into the radial "spokes" of each starburst.
-      const dirs: [number[], number, number][] = [
-        // [direction, weight, every-nth-cell]
-        [[1, 0, 0], 0.13, 1],
-        [[0, 1, 0], 0.1, 1],
-        [[0, 0, 1], 0.13, 1],
-        [[1, 1, 0], 0.06, 2],
-        [[0, 1, 1], 0.06, 2],
-        [[1, 0, 1], 0.05, 2],
-        [[1, 0, -1], 0.05, 2],
-        [[1, -1, 0], 0.06, 2],
-        [[0, 1, -1], 0.06, 2],
-        [[1, 1, 1], 0.045, 2],
-        [[1, 1, -1], 0.045, 2],
-        [[-1, 1, 1], 0.045, 2],
-        [[1, -1, 1], 0.045, 2],
-      ];
-      const segs: number[] = [];
-      const cellsAttr: number[] = [];
-      const weights: number[] = [];
-      for (const [d, w, every] of dirs)
-        for (let x = 0; x < N; x += every)
-          for (let y = 0; y < N; y += every)
-            for (let z = 0; z < N; z += every) {
-              const c = [x * SPACING, y * SPACING, z * SPACING];
-              const len = SPACING * every;
-              segs.push(0, 0, 0, d[0] * len, d[1] * len, d[2] * len);
-              cellsAttr.push(...c, ...c);
-              weights.push(w, w);
-            }
-      const lineGeo = new THREE.BufferGeometry();
-      lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(segs, 3));
-      lineGeo.setAttribute("aCell", new THREE.Float32BufferAttribute(cellsAttr, 3));
-      lineGeo.setAttribute("aWeight", new THREE.Float32BufferAttribute(weights, 1));
-      const lineMat = new THREE.ShaderMaterial({
-        vertexShader: LINE_VERT,
-        fragmentShader: LINE_FRAG,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uCam: { value: camPos },
-          uL: { value: L },
-          uIntro: { value: 0 },
-          uColor: { value: new THREE.Color(0.42, 0.62, 0.62) },
-        },
-      });
-      const lines = new THREE.LineSegments(lineGeo, lineMat);
-      lines.frustumCulled = false;
-      scene.add(lines);
-
       // ---------- input ----------
       // Pointer position (-1..1) maps to look direction; default is looking down the shaft.
       const target = { x: 0.18, y: 0.25 };
+      const mouse = { x: 0, y: 0, on: 0 }; // smoothed cursor for the glow
       let hasPointer = false;
+      let pointerInside = false;
       const onMove = (e: PointerEvent) => {
         hasPointer = true;
+        pointerInside = true;
         target.x = (e.clientX / window.innerWidth) * 2 - 1;
         target.y = (e.clientY / window.innerHeight) * 2 - 1;
       };
-      if (interactive) window.addEventListener("pointermove", onMove, { passive: true });
+      const onLeave = () => {
+        pointerInside = false;
+      };
+      if (interactive) {
+        window.addEventListener("pointermove", onMove, { passive: true });
+        document.documentElement.addEventListener("pointerleave", onLeave);
+      }
 
       // ---------- resize ----------
       const resize = () => {
@@ -306,6 +255,7 @@ export default function FallingLights({
         // point size is relative to the drawing-buffer height so it looks the same at any resolution
         pointMat.uniforms.uSize.value = h * pixelRatio * 0.085;
         camera.aspect = w / h;
+        pointMat.uniforms.uAspect.value = w / h;
         camera.fov = w / h < 0.8 ? 92 : 78; // wider on portrait phones
         camera.updateProjectionMatrix();
       };
@@ -329,24 +279,36 @@ export default function FallingLights({
         const t = timer.getElapsed();
 
         // ease in the fall and the scene brightness
-        const intro = Math.min(t / 1.2, 1);
+        const intro = Math.min(t / Math.max(introSeconds, 0.01), 1);
         const easedIntro = intro * intro * (3 - 2 * intro);
         camPos.y -= fallSpeed * dt * (0.25 + 0.75 * easedIntro);
         camera.position.copy(camPos);
 
-        // idle drift so the patterns keep evolving without input
-        const driftX = hasPointer ? 0 : Math.sin(t * 0.13) * 0.35;
-        const driftY = hasPointer ? 0 : Math.sin(t * 0.09 + 1.3) * 0.25;
-        const tYaw = -(target.x + driftX) * Math.PI * 0.75 + t * 0.04;
-        const tPitch = THREE.MathUtils.clamp(-1.15 - (target.y + driftY) * 1.1, -Math.PI / 2 + 0.02, 0.9);
         const k = 1 - Math.exp(-dt * 3.5);
-        yaw += (tYaw - yaw) * k;
-        pitch += (tPitch - pitch) * k;
-        camera.rotation.set(pitch, yaw, Math.sin(t * 0.21) * 0.06);
+        if (interactive) {
+          // idle drift so the patterns keep evolving without input
+          const driftX = hasPointer ? 0 : Math.sin(t * 0.13) * 0.35;
+          const driftY = hasPointer ? 0 : Math.sin(t * 0.09 + 1.3) * 0.25;
+          const tYaw = -(target.x + driftX) * Math.PI * 0.75 + t * 0.04;
+          const tPitch = THREE.MathUtils.clamp(-1.15 - (target.y + driftY) * 1.1, -Math.PI / 2 + 0.02, 0.9);
+          yaw += (tYaw - yaw) * k;
+          pitch += (tPitch - pitch) * k;
+          camera.rotation.set(pitch, yaw, Math.sin(t * 0.21) * 0.06);
+
+          // cursor glow follows the pointer a little more tightly than the camera
+          const km = 1 - Math.exp(-dt * 10);
+          mouse.x += (target.x - mouse.x) * km;
+          mouse.y += (-target.y - mouse.y) * km;
+          mouse.on += ((hasPointer && pointerInside ? 1 : 0) - mouse.on) * k;
+          pointMat.uniforms.uMouse.value.set(mouse.x, mouse.y);
+          pointMat.uniforms.uMouseOn.value = mouse.on;
+        } else {
+          // fixed point of view, looking down the shaft at a slight angle
+          camera.rotation.set(-1.15, -0.35, 0);
+        }
 
         pointMat.uniforms.uTime.value = t;
         pointMat.uniforms.uIntro.value = easedIntro;
-        lineMat.uniforms.uIntro.value = easedIntro;
         (haze.material as InstanceType<typeof THREE.ShaderMaterial>).uniforms.uIntro.value = easedIntro;
 
         renderer.render(scene, camera);
@@ -370,12 +332,11 @@ export default function FallingLights({
         cancelAnimationFrame(raf);
         document.removeEventListener("visibilitychange", onVisibility);
         window.removeEventListener("pointermove", onMove);
+        document.documentElement.removeEventListener("pointerleave", onLeave);
         ro.disconnect();
         timer.dispose();
         pointGeo.dispose();
         pointMat.dispose();
-        lineGeo.dispose();
-        lineMat.dispose();
         haze.geometry.dispose();
         (haze.material as InstanceType<typeof THREE.ShaderMaterial>).dispose();
         renderer.dispose();
@@ -388,7 +349,7 @@ export default function FallingLights({
       disposed = true;
       cleanup?.();
     };
-  }, [speed, cells, interactive]);
+  }, [speed, cells, interactive, introSeconds]);
 
   return <div ref={hostRef} className={className} style={{ width: "100%", height: "100%", ...style }} />;
 }
