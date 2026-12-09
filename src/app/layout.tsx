@@ -3,9 +3,6 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ScrollToTop } from "@/components/globalcomponents";
 import Preloader from "@/components/preloader";
-import Script from "next/script";
-
-<Preloader />
 // Noe Display font (for display/headings)
 const noeDisplay = localFont({
   src: [
@@ -107,23 +104,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
        <head>
-        {/* Google tag (gtag.js) */}
-        <script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-RDJ8HNRG2G"
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-RDJ8HNRG2G');
-            `,
-          }}
-        />
-
-
 <script
   defer
   src="https://app.deeprank24.com/sdk/deeprank24-auto-optimize.js"
@@ -142,8 +122,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`${noeDisplay.variable} ${satoshi.variable} antialiased`}
       >
-       
-
+        <Preloader />
         {children}
         <ScrollToTop />
       </body>

@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import FallingLights from "./fallinglights";
+
+// The 3D falling-lights effect plays only on the first page load of a visit.
+// It stays up at least FIRST_LOAD_MIN_MS so it can be seen, and never longer than FIRST_LOAD_MAX_MS.
+const FIRST_LOAD_MIN_MS = 2600;
+const FIRST_LOAD_MAX_MS = 6000;
+const FIRST_LOAD_FADE_MS = 700;
 
 // Mapping of pathname to hero image path
 const HERO_IMAGES: Record<string, string> = {
@@ -17,14 +24,22 @@ export default function Preloader() {
   const [isLoading, setIsLoading] = useState(true);
   const [isFading, setIsFading] = useState(false);
   const pathname = usePathname();
+  const isFirstLoadRef = useRef(true);
+  const [showEffect, setShowEffect] = useState(true);
 
   useEffect(() => {
+    const isFirstLoad = isFirstLoadRef.current;
+    isFirstLoadRef.current = false;
+    setShowEffect(isFirstLoad);
+    const fadeMs = isFirstLoad ? FIRST_LOAD_FADE_MS : 300;
+
     // Reset loading state when pathname changes
     setIsLoading(true);
     setIsFading(false);
 
     const startTime = Date.now();
-    const MIN_DELAY = 150; // Very short minimum delay (150ms) - only for uncached content
+    // Route changes: very short minimum delay (150ms) - only for uncached content
+    const MIN_DELAY = isFirstLoad ? FIRST_LOAD_MIN_MS : 150;
     let heroImageLoaded = false;
     let isHidden = false;
     let fadeTimeout: NodeJS.Timeout | null = null;
@@ -39,7 +54,7 @@ export default function Preloader() {
       // Remove from DOM after fade completes
       fadeTimeout = setTimeout(() => {
         setIsLoading(false);
-      }, 300); // Match transition duration
+      }, fadeMs); // Match transition duration
     };
 
     // Get hero image path for current page
@@ -58,7 +73,7 @@ export default function Preloader() {
       }
       
       // If things load very quickly (cached), don't show preloader at all
-      if (elapsed < MIN_DELAY && heroImageLoaded) {
+      if (!isFirstLoad && elapsed < MIN_DELAY && heroImageLoaded) {
         // Content is cached and loaded instantly - hide immediately without showing
         isHidden = true;
         setIsLoading(false);
@@ -119,7 +134,7 @@ export default function Preloader() {
     // Fallback: ensure preloader hides after maximum delay (safety net)
     heroImageTimeout = setTimeout(() => {
       hidePreloader();
-    }, 3000); // Maximum 3 seconds
+    }, isFirstLoad ? FIRST_LOAD_MAX_MS : 3000);
 
     // Cleanup
     return () => {
@@ -139,17 +154,31 @@ export default function Preloader() {
         left: 0,
         width: "100%",
         height: "100%",
-        backgroundColor: "#090909",
+        backgroundColor: showEffect ? "#0a1113" : "#090909",
         zIndex: 9999,
         pointerEvents: "none",
         opacity: isFading ? 0 : 1,
-        transition: "opacity 300ms ease-out",
+        transition: `opacity ${showEffect ? FIRST_LOAD_FADE_MS : 300}ms ease-out`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <p className="text-body">loading...</p>
+      {showEffect && (
+        <div style={{ position: "absolute", inset: 0 }}>
+          <FallingLights />
+        </div>
+      )}
+      <p
+        className="text-body"
+        style={
+          showEffect
+            ? { position: "absolute", bottom: "6vh", left: 0, right: 0, textAlign: "center", color: "rgba(220,240,240,0.7)", letterSpacing: "0.2em" }
+            : undefined
+        }
+      >
+        loading...
+      </p>
     </div>
   );
 }
