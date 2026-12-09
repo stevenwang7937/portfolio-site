@@ -20,7 +20,7 @@ const SKIP_PATHS = ["/loader-preview"];
 
 const MIN_VISIBLE_MS = 900; // keep it up long enough to read as a transition, not a flicker
 const MAX_VISIBLE_MS = 10000; // safety net if something never finishes loading
-const FADE_MS = 900; // the lights accelerate into a warp while the screen fades
+const FADE_MS = 450; // the lights accelerate into a warp while the screen fades
 
 /**
  * Resolves when the image has loaded and decoded (or failed — we never block on an error).
@@ -101,6 +101,7 @@ export default function Preloader() {
         opacity: isFading ? 0 : 1,
         // ease-in: stays visible while the lights speed up, then clears quickly
         transition: `opacity ${FADE_MS}ms cubic-bezier(0.6, 0, 0.9, 0.4)`,
+        filter: "brightness(0.8)", // whole loading screen 20% dimmer
       }}
     >
       <div style={{ position: "absolute", inset: 0 }}>
