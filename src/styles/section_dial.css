@@ -1,0 +1,224 @@
+/* =========================
+   SECTION DIAL
+   Quarter-circle section navigator in the bottom-right corner.
+   Designed at full (open) size; the closed state is the same plate scaled down.
+   ========================= */
+
+/* Pages with a section dial don't need the global scroll-to-top button. */
+body:has(.section-dial) .scroll-to-top {
+  display: none;
+}
+
+.section-dial {
+  --dial-size: 300px; /* radius of the open plate */
+  --dial-track: 112px; /* radius of the ring the dots sit on */
+  --dial-closed-scale: 0.66;
+  --dial-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  width: var(--dial-size);
+  height: var(--dial-size);
+  transform: scale(var(--dial-closed-scale));
+  transform-origin: 100% 100%;
+  transition: transform 0.45s var(--dial-ease);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  /* only the quarter circle is interactive, not the square around it */
+  clip-path: circle(var(--dial-size) at 100% 100%);
+}
+
+.section-dial--open {
+  transform: scale(1);
+}
+
+.section-dial--dragging {
+  cursor: grabbing;
+}
+
+/* ---------- plate surface ---------- */
+.section-dial__plate {
+  position: absolute;
+  inset: 0;
+  border-top-left-radius: 100%;
+  background:
+    radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 55%),
+    rgba(22, 24, 26, 0.88);
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  transition: box-shadow 0.45s var(--dial-ease), background-color 0.45s var(--dial-ease);
+}
+
+.section-dial--open .section-dial__plate {
+  box-shadow:
+    -18px -18px 48px rgba(0, 0, 0, 0.55),
+    -4px -4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* thin concentric rings, like engraved grooves */
+.section-dial__track {
+  position: absolute;
+  right: calc(var(--dial-track) * -1);
+  bottom: calc(var(--dial-track) * -1);
+  width: calc(var(--dial-track) * 2);
+  height: calc(var(--dial-track) * 2);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.section-dial__track--inner {
+  --r: calc(var(--dial-track) * 0.42);
+  right: calc(var(--r) * -1);
+  bottom: calc(var(--r) * -1);
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- wheel ---------- */
+.section-dial__wheel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each item is a zero-size point at the corner, rotated to its angle (--a) and
+   pushed out onto the track. --o = opacity, --e = emphasis (1 = current). */
+.section-dial__item {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--a, 47deg)) translateX(calc(var(--dial-track) * -1));
+  opacity: var(--o, 0);
+}
+
+/* counter-rotate so the current label reads horizontally */
+.section-dial__orient {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: rotate(-47deg);
+}
+
+.section-dial__link {
+  position: absolute;
+  right: -4px; /* centre the dot on the track */
+  top: 0;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-fg);
+  padding: 6px 0 6px 10px;
+  border-radius: var(--radius-sm);
+  outline: none;
+  cursor: inherit;
+  -webkit-user-drag: none;
+}
+
+.section-dial__link:focus-visible .section-dial__label-em {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 6px;
+}
+
+/* current name in the display face, others in the body face, cross-faded */
+.section-dial__label {
+  display: grid;
+  justify-items: end;
+  transform: scale(calc(0.78 + 0.22 * var(--e, 0)));
+  transform-origin: 100% 50%;
+}
+
+.section-dial__label > span {
+  grid-area: 1 / 1;
+}
+
+.section-dial__label-em {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: var(--weight-medium);
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--color-fg);
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.18);
+  opacity: var(--e, 0);
+}
+
+.section-dial__label-plain {
+  font-family: var(--font-body);
+  font-weight: var(--weight-text);
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--color-muted);
+  opacity: calc(1 - var(--e, 0));
+}
+
+.section-dial__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 0 rgba(201, 179, 126, 0);
+  transform: scale(calc(0.75 + 0.5 * var(--e, 0)));
+}
+
+.section-dial__link[aria-current] .section-dial__dot {
+  background: var(--color-accent);
+  box-shadow: 0 0 10px rgba(201, 179, 126, 0.6);
+}
+
+/* ---------- counter in the corner ---------- */
+.section-dial__counter {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: var(--weight-regular);
+  letter-spacing: 0.08em;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.section-dial__counter-total {
+  color: var(--color-muted);
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 768px) {
+  .section-dial {
+    --dial-size: 250px;
+    --dial-track: 92px;
+    --dial-closed-scale: 0.62;
+  }
+  .section-dial__label-em {
+    font-size: 22px;
+  }
+  .section-dial__label-plain {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-dial,
+  .section-dial__plate {
+    transition: none;
+  }
+}

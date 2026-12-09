@@ -122,11 +122,13 @@ export function FeatureDisplayVideo({ title, description, videoSrc }: FeatureDis
 
 interface ProjectTakeawayProps {
   text: string;
+  /** Optional anchor id for the section (e.g. for <SectionDial>). */
+  id?: string;
 }
 
-export function ProjectTakeaway({ text }: ProjectTakeawayProps) {
+export function ProjectTakeaway({ text, id }: ProjectTakeawayProps) {
   return (
-    <section className="project-takeaway">
+    <section id={id} className="project-takeaway">
       <div className="content-container">
         <div className="project-takeaway-content">
           <div className="project-takeaway-header">

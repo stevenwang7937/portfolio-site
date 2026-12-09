@@ -4,7 +4,7 @@ import Image from "next/image";
 
 export default function BookedDesignSystem() {
   return (
-    <section className="booked__design-system">
+    <section id="design-system" className="booked__design-system">
       <div className="content-container">
         <div className="booked__design-system-content">
           <div className="booked__design-system-header">

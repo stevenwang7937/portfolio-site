@@ -4,7 +4,7 @@ import BookedChat from "@/components/bookedchat";
 
 export default function BookedFurtherExploration() {
   return (
-    <section className="booked__further-exploration">
+    <section id="explorations" className="booked__further-exploration">
       <div className="content-container">
         <div className="booked__further-exploration-content">
           <div className="booked__further-exploration-header">

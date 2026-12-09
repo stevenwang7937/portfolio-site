@@ -3,7 +3,7 @@ import { SectionHeaderTitle } from "@/components/globalcomponents";
 
 export default function BookedTakeaway() {
   return (
-    <section className="booked__takeaway">
+    <section id="takeaways" className="booked__takeaway">
       <div className="content-container">
         <div className="booked__takeaway-content">
           <div className="booked__takeaway-header">

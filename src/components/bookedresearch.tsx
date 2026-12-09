@@ -8,7 +8,7 @@ import Image from "next/image";
 
 export default function BookedResearch() {
   return (
-    <section className="booked__research">
+    <section id="research" className="booked__research">
       <div className="content-container">
         <div className="booked__research-content">
           <div className="booked__research-header">

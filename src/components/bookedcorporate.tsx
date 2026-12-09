@@ -3,7 +3,7 @@ import { FeatureDisplayVideo } from "@/components/globalcomponents";
 
 export default function BookedCorporate() {
   return (
-    <section className="booked__corporate">
+    <section id="corporate" className="booked__corporate">
       <div className="content-container">
         <div className="booked__corporate-content">
           <FeatureDisplayVideo 

@@ -2,7 +2,7 @@ import "@/styles/booked_hero.css";
 
 export default function BookedHero() {
   return (
-    <section className="booked__hero">
+    <section id="overview" className="booked__hero">
       <div className="content-container">
         <div className="booked__content">
           <h1 className="text-display booked__title">Booked AI<br />Web App</h1>
