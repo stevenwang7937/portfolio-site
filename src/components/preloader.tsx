@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { preload } from "react-dom";
 import FallingLights from "./fallinglights";
 
 // Mapping of pathname to hero image path
@@ -18,31 +19,25 @@ const HERO_IMAGES: Record<string, string> = {
 const SKIP_PATHS = ["/loader-preview"];
 
 const MIN_VISIBLE_MS = 900; // keep it up long enough to read as a transition, not a flicker
-const MAX_VISIBLE_MS = 8000; // safety net if something never finishes loading
+const MAX_VISIBLE_MS = 10000; // safety net if something never finishes loading
 const FADE_MS = 500;
 
-/** Resolves when the whole document (images, fonts, scripts) has loaded. */
-function waitForWindowLoad() {
-  return new Promise<void>((resolve) => {
-    if (document.readyState === "complete") resolve();
-    else window.addEventListener("load", () => resolve(), { once: true });
-  });
-}
-
-/** Resolves when the image has loaded (or failed — we never block on an error). */
+/**
+ * Resolves when the image has loaded and decoded (or failed — we never block on an error).
+ * It shares the <link rel="preload"> download, so the page's own CSS background reuses it.
+ */
 function waitForImage(src: string) {
-  return new Promise<void>((resolve) => {
-    const img = new Image();
-    img.onload = img.onerror = () => resolve();
-    img.src = src;
-    if (img.complete) resolve();
-  });
+  const img = new Image();
+  img.src = src;
+  return img.decode().catch(() => {});
 }
 
 /**
- * Full-screen loading screen shown on every page until it has fully loaded:
- * a fixed (non-interactive) view of the falling-lights effect with "loading"
- * in the bottom-right corner.
+ * Full-screen loading screen shown on every page until its first screen is
+ * ready (page scripts, hero image and fonts): a fixed (non-interactive) view of
+ * the falling-lights effect with "loading" in the bottom-right corner.
+ * Images further down the page keep loading after it fades, so visitors on
+ * slow connections are not held on the loader by below-the-fold images.
  */
 export default function Preloader() {
   const pathname = usePathname();
@@ -54,6 +49,11 @@ export default function Preloader() {
   const [donePath, setDonePath] = useState<string | null>(null);
   const isLoading = !skip && donePath !== pathname;
   const isFading = fadingPath === pathname;
+
+  // Start the hero image download from the <head> (server-rendered on first load),
+  // at high priority, as a single download shared by the page and the check below.
+  const heroImage = HERO_IMAGES[pathname];
+  if (heroImage) preload(heroImage, { as: "image", fetchPriority: "high" });
 
   useEffect(() => {
     if (skip) return;
@@ -68,9 +68,7 @@ export default function Preloader() {
       fadeTimeout = setTimeout(() => setDonePath(pathname), FADE_MS);
     };
 
-    const heroImage = HERO_IMAGES[pathname];
     const loaded = Promise.all([
-      waitForWindowLoad(),
       heroImage ? waitForImage(heroImage) : Promise.resolve(),
       document.fonts?.ready ?? Promise.resolve(),
       new Promise((r) => setTimeout(r, MIN_VISIBLE_MS)),
@@ -86,7 +84,7 @@ export default function Preloader() {
       clearTimeout(safety);
       if (fadeTimeout && !fadeStarted) clearTimeout(fadeTimeout);
     };
-  }, [pathname, skip]);
+  }, [pathname, skip, heroImage]);
 
   if (!isLoading) return null;
 

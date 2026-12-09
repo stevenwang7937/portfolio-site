@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import * as THREE from "three";
 
 /**
  * FallingLights
@@ -16,8 +17,9 @@ import { useEffect, useRef } from "react";
  * The lattice is "infinite": every point is wrapped around the camera in the
  * vertex shader, so a fixed number of points is ever drawn.
  *
- * three.js is loaded with a dynamic import so it is not part of every page's
- * first-load bundle.
+ * three.js is imported statically on purpose: the loading screen uses this
+ * component, so it must arrive with the page's first scripts. (Loaded lazily,
+ * it queued behind large images and appeared only after loading was over.)
  */
 
 export type FallingLightsProps = {
@@ -111,17 +113,17 @@ export default function FallingLights({
 }: FallingLightsProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
-  onReadyRef.current = onReady;
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
 
-    let disposed = false;
     let cleanup: (() => void) | undefined;
 
-    import("three").then((THREE) => {
-      if (disposed || !host) return;
+    (() => {
 
       // ---------- setup ----------
       const small = Math.min(window.innerWidth, window.innerHeight) < 700;
@@ -343,10 +345,9 @@ export default function FallingLights({
         renderer.forceContextLoss();
         renderer.domElement.remove();
       };
-    });
+    })();
 
     return () => {
-      disposed = true;
       cleanup?.();
     };
   }, [speed, cells, interactive, introSeconds]);
