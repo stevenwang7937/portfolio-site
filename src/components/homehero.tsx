@@ -1,8 +1,14 @@
 import "@/styles/home_hero.css";
+import HeroDepth from "@/components/herodepth";
 
 export default function HomeHero() {
   return (
     <section className="home_hero">
+      <HeroDepth
+        className="home_hero__depth"
+        image="/images/home_hero_bg.png"
+        depth="/images/home_hero_depth.png"
+      />
 
       <div className="home_hero__content">
         <div className="home_hero__content-inner">
