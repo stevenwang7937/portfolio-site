@@ -5,7 +5,7 @@ import { SectionHeader } from "@/components/globalcomponents";
 
 export default function AgentQuantitative() {
   return (
-    <section className="agent__quantitative">
+    <section id="quantitative" className="agent__quantitative">
       <div className="content-container">
         <div className="agent__quantitative-header">
           <SectionHeader

@@ -19,7 +19,7 @@ export default function OpentextComponents() {
   }, []);
 
   return (
-    <section className="opentext__components">
+    <section id="components" className="opentext__components">
       <div className="content-container">
         <SectionHeader
           topText="Brief"

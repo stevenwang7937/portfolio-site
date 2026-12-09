@@ -4,7 +4,7 @@ import Image from "next/image";
 
 export default function TippingSwot() {
   return (
-    <section className="tipping__swot">
+    <section id="swot" className="tipping__swot">
       <div className="content-container">
         <div className="tipping__swot-header">
           <CenteredSectionHeader

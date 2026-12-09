@@ -2,7 +2,7 @@ import "@/styles/opentext_hero.css";
 
 export default function OpentextHero() {
   return (
-    <section className="opentext__hero">
+    <section id="overview" className="opentext__hero">
       <div className="content-container">
         <div className="opentext__content">
           <h1 className="text-display opentext__title">Opentext <br /> Design System</h1>

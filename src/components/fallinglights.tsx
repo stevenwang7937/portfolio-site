@@ -12,7 +12,8 @@ import * as THREE from "three";
  *
  * interactive (default): the cursor turns the camera, so different lattice
  * directions (and patterns) appear, and lights near the cursor glow brighter.
- * interactive={false}: fixed view angle, no input (used by the loading screen).
+ * interactive={false}: fixed view angle; with lookAround > 0 the view leans
+ * gently toward the cursor (used by the loading screen).
  *
  * The lattice is "infinite": every point is wrapped around the camera in the
  * vertex shader, so a fixed number of points is ever drawn.
@@ -31,6 +32,8 @@ export type FallingLightsProps = {
   cells?: number;
   /** Follow the cursor / touch to rotate the point of view and light up nearby points. */
   interactive?: boolean;
+  /** When not interactive: how far (radians) the view may lean toward the cursor. 0 = fixed. */
+  lookAround?: number;
   /** Seconds for the scene to fade in. */
   introSeconds?: number;
   /** Set true while the screen is leaving: the fall accelerates into a warp. */
@@ -128,6 +131,7 @@ export default function FallingLights({
   speed = 2.2,
   cells,
   interactive = true,
+  lookAround = 0,
   introSeconds = 1.2,
   exiting = false,
   onReady,
@@ -272,7 +276,7 @@ export default function FallingLights({
       const onLeave = () => {
         pointerInside = false;
       };
-      if (interactive) {
+      if (interactive || lookAround > 0) {
         window.addEventListener("pointermove", onMove, { passive: true });
         document.documentElement.addEventListener("pointerleave", onLeave);
       }
@@ -300,6 +304,7 @@ export default function FallingLights({
       timer.connect(document);
       let yaw = 0;
       let pitch = -1.15;
+      const look = { x: 0, y: 0 }; // smoothed cursor for lookAround (starts centred)
       let raf = 0;
       let readySent = false;
       const fallSpeed = (reduceMotion ? 0.35 : 1) * speed * SPACING;
@@ -348,8 +353,14 @@ export default function FallingLights({
           pointMat.uniforms.uMouse.value.set(mouse.x, mouse.y);
           pointMat.uniforms.uMouseOn.value = mouse.on;
         } else {
-          // fixed point of view, looking down the shaft at a slight angle
-          camera.rotation.set(-1.15, -0.35, 0);
+          // fixed point of view, looking down the shaft at a slight angle,
+          // leaning a little toward the cursor (slow and soft, so it feels like a glance)
+          if (hasPointer) {
+            const kl = 1 - Math.exp(-dt * 2.2);
+            look.x += (target.x - look.x) * kl;
+            look.y += (target.y - look.y) * kl;
+          }
+          camera.rotation.set(-1.15 - look.y * lookAround * 0.7, -0.35 - look.x * lookAround, look.x * lookAround * 0.15);
         }
 
         if (warpAmount > 0.001) {
@@ -401,7 +412,7 @@ export default function FallingLights({
     return () => {
       cleanup?.();
     };
-  }, [speed, cells, interactive, introSeconds]);
+  }, [speed, cells, interactive, introSeconds, lookAround]);
 
   return <div ref={hostRef} className={className} style={{ width: "100%", height: "100%", ...style }} />;
 }

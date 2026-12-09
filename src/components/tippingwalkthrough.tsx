@@ -5,7 +5,7 @@ import Image from "next/image";
 
 export default function TippingWalkthrough() {
   return (
-    <section className="tipping__walkthrough">
+    <section id="walkthrough" className="tipping__walkthrough">
       <div className="content-container">
         <div className="tipping__walkthrough-header">
           <CenteredSectionHeader

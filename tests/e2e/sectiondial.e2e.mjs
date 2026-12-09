@@ -74,7 +74,7 @@ test("replaces the scroll-to-top button on this page only", async () => {
   const hidden = await page.$eval(".scroll-to-top", (el) => getComputedStyle(el).display);
   assert.equal(hidden, "none");
   const other = await browser.newPage({ viewport: { width: W, height: H } });
-  await other.goto(`${BASE_URL}/agent`, { waitUntil: "domcontentloaded" });
+  await other.goto(`${BASE_URL}/potsale`, { waitUntil: "domcontentloaded" }); // no dial there
   const shown = await other.$eval(".scroll-to-top", (el) => getComputedStyle(el).display);
   assert.notEqual(shown, "none");
   await other.close();
@@ -297,6 +297,43 @@ test("touch: tap opens the plate, tapping elsewhere closes it", async () => {
   await m.waitForTimeout(600);
   assert.ok((await scale()) < 0.7, "tap elsewhere did not close");
   await ctx.close();
+});
+
+// The same dial on the other case studies (Potsale has none).
+for (const path of ["/opentext", "/agent", "/tipping"]) {
+  test(`${path}: anchors exist, scroll-spy follows every section, wheel flips`, async () => {
+    await page?.close();
+    page = await browser.newPage({ viewport: { width: W, height: H } });
+    page.on("pageerror", (e) => errors.push(`${path}: ${e}`));
+    await page.route((u) => !u.hostname.match(/^(localhost|127\.0\.0\.1)$/), (r) => r.abort());
+    await page.goto(`${BASE_URL}${path}`, { waitUntil: "load" });
+    await page.waitForSelector("[aria-live=polite]", { state: "detached", timeout: 20000 });
+    const ids = await page.$$eval(".section-dial a", (as) => as.map((a) => a.getAttribute("href").slice(1)));
+    assert.ok(ids.length >= 5, `only ${ids.length} sections`);
+    assert.equal(new Set(ids).size, ids.length, "duplicate anchors");
+    for (const id of ids) assert.ok(await page.$(`#${id}`), `missing #${id}`);
+    assert.equal(await page.$eval(".scroll-to-top", (el) => getComputedStyle(el).display), "none");
+    // sections are in page order and each becomes current when scrolled to
+    const tops = await page.evaluate((ids) => ids.map((id) => document.getElementById(id).getBoundingClientRect().top + scrollY), ids);
+    for (let i = 1; i < tops.length; i++) assert.ok(tops[i] > tops[i - 1], `#${ids[i]} is above #${ids[i - 1]}`);
+    for (const id of ids) {
+      await scrollToId(id);
+      assert.ok(await waitUntil(async () => (await current()) === id), `${path}: expected ${id}, got ${await current()}`);
+    }
+    // wheel over the plate flips back one section and the page follows
+    await page.mouse.move(W - 120, H - 120, { steps: 4 });
+    await page.waitForTimeout(500);
+    await page.mouse.wheel(0, -100);
+    const prev = ids.at(-2);
+    assert.ok(await waitUntil(async () => (await current()) === prev, 1000), `${path}: wheel did not flip to ${prev}`);
+    assert.ok(await waitUntil(async () => Math.abs(await topOf(prev)) <= 2, 1500), `${path}: page did not follow`);
+  });
+}
+
+test("potsale keeps the scroll-to-top button and has no dial", async () => {
+  await page.goto(`${BASE_URL}/potsale`, { waitUntil: "domcontentloaded" });
+  assert.equal(await page.$(".section-dial"), null);
+  assert.notEqual(await page.$eval(".scroll-to-top", (el) => getComputedStyle(el).display), "none");
 });
 
 test("no page errors", () => {

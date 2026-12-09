@@ -6,7 +6,7 @@ import Image from "next/image";
 
 export default function AgentFeatureList() {
   return (
-    <section className="agent__featurelist">
+    <section id="feature-list" className="agent__featurelist">
       <div className="content-container">
         <div className="agent__featurelist-header">
           <SectionHeader

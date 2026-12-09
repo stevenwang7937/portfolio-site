@@ -4,7 +4,7 @@ import { CenteredSectionHeader } from "@/components/globalcomponents";
 
 export default function TippingGamePlan() {
   return (
-    <section className="tipping__gameplan">
+    <section id="game-plan" className="tipping__gameplan">
       <div className="content-container">
         <CenteredSectionHeader
           topText="How we approach"

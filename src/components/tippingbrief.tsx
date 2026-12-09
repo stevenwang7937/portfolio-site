@@ -4,7 +4,7 @@ import { CenteredSectionHeader } from "@/components/globalcomponents";
 
 export default function TippingBrief() {
   return (
-    <section className="tipping__brief">
+    <section id="background" className="tipping__brief">
       <div className="content-container">
         <div className="tipping__brief-content">
           <div className="tipping__brief-header">

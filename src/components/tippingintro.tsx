@@ -4,7 +4,7 @@ import { CenteredSectionHeader } from "@/components/globalcomponents";
 
 export default function TippingIntro() {
   return (
-    <section className="tipping__intro">
+    <section id="issues" className="tipping__intro">
       <div className="content-container">
         <div className="tipping__intro-content">
           <div className="tipping__intro-left">

@@ -13,7 +13,21 @@ import "@/styles/navbar.css";
 import "@/styles/mobile-navbar.css";
 import "@/styles/agent_hero.css";
 import { ProjectIntroCards, ProjectEnding } from "@/components/globalcomponents";
+import SectionDial, { type DialSection } from "@/components/sectiondial";
 
+
+// Sections shown on the dial; each id is an anchor on this page.
+const DIAL_SECTIONS: DialSection[] = [
+  { id: "overview", label: "Overview" },
+  { id: "brief", label: "Project Brief" },
+  { id: "own-experience", label: "Own Experience" },
+  { id: "journey-map", label: "Journey Map" },
+  { id: "competitors", label: "Competitors" },
+  { id: "quantitative", label: "Quantitative" },
+  { id: "qualitative", label: "Qualitative Data" },
+  { id: "feature-list", label: "Feature List" },
+  { id: "recommendations", label: "Recommendations" },
+];
 
 export default function AgentPage() {
   return (
@@ -36,6 +50,7 @@ export default function AgentPage() {
       <AgentFeatureList />
       <AgentResult />
       <ProjectEnding nextCaseLink="/opentext" />
+      <SectionDial sections={DIAL_SECTIONS} ariaLabel="AI agent case study sections" />
     </main>
   );
 }

@@ -2,7 +2,7 @@ import "@/styles/tipping_hero.css";
 
 export default function TippingHero() {
   return (
-    <section className="tipping__hero">
+    <section id="overview" className="tipping__hero">
       <div className="content-container">
         <div className="tipping__content">
           <h1 className="text-display tipping__title">Tipping App</h1>

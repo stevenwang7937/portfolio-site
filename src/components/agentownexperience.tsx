@@ -4,7 +4,7 @@ import { SectionHeaderTitle } from "@/components/globalcomponents";
 
 export default function AgentOwnExperience() {
   return (
-    <section className="agent__own-experience">
+    <section id="own-experience" className="agent__own-experience">
       <Image
         src="/images/agent/own-experience-2.png"
         alt="Own experience workflow"

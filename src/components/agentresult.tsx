@@ -6,7 +6,7 @@ import Image from "next/image";
 
 export default function AgentResult() {
   return (
-    <section className="agent__result">
+    <section id="recommendations" className="agent__result">
       <div className="content-container">
         <div className="agent__result-header">
           <SectionHeader

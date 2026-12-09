@@ -18,7 +18,7 @@ export default function OpentextBrief() {
   const [selectedMode, setSelectedMode] = useState<ThemeMode>("light");
 
   return (
-    <section className="opentext__brief">
+    <section id="four-modes" className="opentext__brief">
       <div className="opentext__brief-container">
         <div className="opentext__brief-left">
           <SectionHeader

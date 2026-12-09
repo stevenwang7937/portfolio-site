@@ -2,7 +2,7 @@ import "@/styles/agent_hero.css";
 
 export default function AgentHero() {
   return (
-    <section className="agent__hero">
+    <section id="overview" className="agent__hero">
       <div className="content-container">
         <div className="agent__content">
           <h1 className="text-display agent__title">AI Agent <br /> Research</h1>

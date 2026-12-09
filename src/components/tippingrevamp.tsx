@@ -4,7 +4,7 @@ import Image from "next/image";
 
 export default function TippingRevamp() {
   return (
-    <section className="tipping__revamp">
+    <section id="visual-revamp" className="tipping__revamp">
       <div className="content-container">
         <CenteredSectionHeader
           topText="Changing the Aesthetic"

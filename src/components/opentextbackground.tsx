@@ -4,7 +4,7 @@ import Image from "next/image";
 
 export default function OpentextBackground() {
   return (
-    <section className="opentext__background">
+    <section id="background" className="opentext__background">
       <div className="opentext__background-container">
         <div className="opentext__background-left">
           <div className="opentext__background-header">

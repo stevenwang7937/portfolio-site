@@ -3,7 +3,7 @@ import Image from "next/image";
 
 export default function TippingResearch() {
   return (
-    <section className="tipping__research">
+    <section id="interviews" className="tipping__research">
       <div className="content-container">
         <div className="tipping__research-content">
           <div className="tipping__research-text">

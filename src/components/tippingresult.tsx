@@ -4,7 +4,7 @@ import TippingResultBlock from "@/components/tippingresultblock";
 
 export default function TippingResult() {
   return (
-    <section className="tipping__result">
+    <section id="results" className="tipping__result">
       <div className="content-container">
         <CenteredSectionHeader
           topText="What we have acheived"

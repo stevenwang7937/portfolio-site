@@ -18,8 +18,16 @@ const HERO_IMAGES: Record<string, string> = {
 // Pages that should not get the loading screen.
 const SKIP_PATHS = ["/loader-preview"];
 
-const MIN_VISIBLE_MS = 900; // keep it up long enough to read as a transition, not a flicker
+const APPEAR_DELAY_MS = 300; // pages ready sooner than this never show the loader at all
+const MIN_VISIBLE_MS = 600; // once it has appeared, keep it long enough not to flicker
 const MAX_VISIBLE_MS = 10000; // safety net if something never finishes loading
+
+// Remembered for the whole visit (module scope survives client-side navigation):
+// hero images already loaded, and whether the first page load has finished.
+const readyImages = new Set<string>();
+let firstLoadDone = false;
+// Set once the first loading screen has fully faded; from then on it only appears after a delay.
+let firstFadeDone = false;
 const FADE_MS = 450; // the lights accelerate into a warp while the screen fades
 
 /**
@@ -33,11 +41,12 @@ function waitForImage(src: string) {
 }
 
 /**
- * Full-screen loading screen shown on every page until its first screen is
- * ready (page scripts, hero image and fonts): a fixed (non-interactive) view of
- * the falling-lights effect with "loading" in the bottom-right corner.
- * Images further down the page keep loading after it fades, so visitors on
- * slow connections are not held on the loader by below-the-fold images.
+ * Full-screen loading screen, shown only when a page actually has to load:
+ * a fixed (non-interactive) view of the falling-lights effect with "loading"
+ * in the bottom-right corner, until the first screen is ready (hero image and
+ * fonts). Pages whose hero is already loaded (e.g. going back to a page you
+ * have seen) skip it entirely, and anything ready within APPEAR_DELAY_MS never
+ * shows it. Images further down the page keep loading after it fades.
  */
 export default function Preloader() {
   const pathname = usePathname();
@@ -47,33 +56,63 @@ export default function Preloader() {
   // render after a navigation — no flash of the unloaded page.
   const [fadingPath, setFadingPath] = useState<string | null>(null);
   const [donePath, setDonePath] = useState<string | null>(null);
-  const isLoading = !skip && donePath !== pathname;
   const isFading = fadingPath === pathname;
+  const heroImage = HERO_IMAGES[pathname];
+  // After the first load, a page with nothing new to load needs no loading screen.
+  const alreadyReady = firstLoadDone && (!heroImage || readyImages.has(heroImage));
+  // (once fading, stay mounted until the warp-out finishes, even though the page is now "ready")
+  const isLoading = !skip && donePath !== pathname && (isFading || !alreadyReady);
 
   // Start the hero image download from the <head> (server-rendered on first load),
   // at high priority, as a single download shared by the page and the check below.
-  const heroImage = HERO_IMAGES[pathname];
   if (heroImage) preload(heroImage, { as: "image", fetchPriority: "high" });
 
   useEffect(() => {
-    if (skip) return;
+    if (skip || alreadyReady) return;
 
     let cancelled = false;
     let fadeTimeout: ReturnType<typeof setTimeout> | undefined;
+    let holdTimeout: ReturnType<typeof setTimeout> | undefined;
+    // First visit: the dark screen is up from the first paint (no appear delay, so
+    // the half-loaded page never flashes) and simply fades once ready.
+    // Later navigations: it only appears after APPEAR_DELAY_MS.
+    const isFirstLoad = !firstLoadDone;
+    const start = performance.now();
 
-    const hide = () => {
+    const fadeOut = () => {
       if (cancelled) return;
       cancelled = true;
       setFadingPath(pathname);
-      fadeTimeout = setTimeout(() => setDonePath(pathname), FADE_MS);
+      fadeTimeout = setTimeout(() => {
+        firstFadeDone = true;
+        setDonePath(pathname);
+        setFadingPath(null);
+      }, FADE_MS);
+    };
+
+    const hide = () => {
+      if (cancelled) return;
+      firstLoadDone = true;
+      if (isFirstLoad) {
+        fadeOut();
+        return;
+      }
+      const elapsed = performance.now() - start;
+      if (elapsed < APPEAR_DELAY_MS) {
+        // ready before the loader became visible: remove it without a fade
+        cancelled = true;
+        setDonePath(pathname);
+        return;
+      }
+      // it has appeared: keep it a moment so it doesn't flicker, then warp out
+      holdTimeout = setTimeout(fadeOut, Math.max(0, APPEAR_DELAY_MS + MIN_VISIBLE_MS - elapsed));
     };
 
     const loaded = Promise.all([
-      heroImage ? waitForImage(heroImage) : Promise.resolve(),
+      heroImage ? waitForImage(heroImage).then(() => readyImages.add(heroImage)) : Promise.resolve(),
       document.fonts?.ready ?? Promise.resolve(),
-      new Promise((r) => setTimeout(r, MIN_VISIBLE_MS)),
     ]);
-    const safety = setTimeout(hide, MAX_VISIBLE_MS);
+    const safety = setTimeout(fadeOut, MAX_VISIBLE_MS);
     loaded.then(hide);
 
     return () => {
@@ -82,9 +121,10 @@ export default function Preloader() {
       const fadeStarted = cancelled;
       cancelled = true;
       clearTimeout(safety);
+      clearTimeout(holdTimeout);
       if (fadeTimeout && !fadeStarted) clearTimeout(fadeTimeout);
     };
-  }, [pathname, skip, heroImage]);
+  }, [pathname, skip, heroImage, alreadyReady]);
 
   if (!isLoading) return null;
 
@@ -95,7 +135,6 @@ export default function Preloader() {
       style={{
         position: "fixed",
         inset: 0,
-        backgroundColor: "#0a1113",
         zIndex: 9999,
         pointerEvents: isFading ? "none" : "auto",
         opacity: isFading ? 0 : 1,
@@ -104,9 +143,19 @@ export default function Preloader() {
         filter: "brightness(0.8)", // whole loading screen 20% dimmer
       }}
     >
-      <div style={{ position: "absolute", inset: 0 }}>
-        <FallingLights interactive={false} introSeconds={0.4} exiting={isFading} />
-      </div>
+      {/* appears only after APPEAR_DELAY_MS, so quick loads never flash it */}
+      <style>{`@keyframes preloader-appear { from { opacity: 0 } to { opacity: 1 } }`}</style>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundColor: "#0a1113",
+          // between pages, appear only if loading takes a moment; on a first visit, show at once
+          // (firstFadeDone flips only once the first screen is gone, never mid-fade)
+          animation: firstFadeDone ? `preloader-appear 200ms ease-out ${APPEAR_DELAY_MS}ms both` : "none",
+        }}
+      >
+        <FallingLights interactive={false} lookAround={0.2} introSeconds={0.4} exiting={isFading} />
       <p
         className="text-body"
         style={{
@@ -121,6 +170,7 @@ export default function Preloader() {
       >
         loading
       </p>
+      </div>
     </div>
   );
 }

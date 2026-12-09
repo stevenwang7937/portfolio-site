@@ -17,7 +17,19 @@ import "@/styles/opentext_tokens.css";
 import "@/styles/opentext_followup.css";
 import "@/styles/opentext_memories.css";
 import { ProjectIntroCards, ProjectEnding } from "@/components/globalcomponents";
+import SectionDial, { type DialSection } from "@/components/sectiondial";
 
+
+// Sections shown on the dial; each id is an anchor on this page.
+const DIAL_SECTIONS: DialSection[] = [
+  { id: "overview", label: "Overview" },
+  { id: "background", label: "Background" },
+  { id: "four-modes", label: "The Four Modes" },
+  { id: "components", label: "Components" },
+  { id: "tokens", label: "Tokens" },
+  { id: "takeaways", label: "Takeaways" },
+  { id: "memories", label: "Memories" },
+];
 
 export default function OpentextPage() {
   return (
@@ -39,6 +51,7 @@ export default function OpentextPage() {
       <OpentextMemories />
       {/* Add your content here */}
       <ProjectEnding nextCaseLink="/potsale" />
+      <SectionDial sections={DIAL_SECTIONS} ariaLabel="Opentext design system case study sections" />
     </main>
   );
 }

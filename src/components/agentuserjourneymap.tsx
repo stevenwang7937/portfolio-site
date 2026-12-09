@@ -49,7 +49,7 @@ export default function AgentUserJourneyMap() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="agent__user-journey-map">
+    <section ref={sectionRef} id="journey-map" className="agent__user-journey-map">
       <div className="content-container">
         <div className="agent__user-journey-map-content">
           <div className="agent__user-journey-map-header">

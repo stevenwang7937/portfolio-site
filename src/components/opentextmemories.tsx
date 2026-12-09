@@ -4,7 +4,7 @@ import Image from "next/image";
 
 export default function OpentextMemories() {
   return (
-    <section className="opentext__memories">
+    <section id="memories" className="opentext__memories">
       <div className="content-container">
         <div className="opentext__memories-left">
           <Image

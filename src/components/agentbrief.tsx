@@ -49,7 +49,7 @@ export default function AgentBrief() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="agent__brief">
+    <section ref={sectionRef} id="brief" className="agent__brief">
       <div className="content-container">
         <div className="agent__brief-content">
           <div className="agent__brief-header">

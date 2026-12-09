@@ -6,7 +6,7 @@ import Image from "next/image";
 
 export default function AgentOthers() {
   return (
-    <section className="agent__others">
+    <section id="competitors" className="agent__others">
       <div className="content-container">
         <div className="agent__others-remark">
           <p className="text-body agent__others-remark-label">Remark:</p>

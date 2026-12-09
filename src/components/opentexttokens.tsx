@@ -18,7 +18,7 @@ function TokensSubheader({ topText, bottomText }: TokensSubheaderProps) {
 
 export default function OpentextTokens() {
   return (
-    <section className="opentext__tokens">
+    <section id="tokens" className="opentext__tokens">
       <div className="content-container">
         <div className="opentext__tokens-left">
           <SectionHeaderTitle

@@ -4,7 +4,7 @@ import Image from "next/image";
 
 export default function OpentextFollowup() {
   return (
-    <section className="opentext__followup">
+    <section id="takeaways" className="opentext__followup">
       <div className="content-container">
         <div className="opentext__followup-left">
           <SectionHeader
