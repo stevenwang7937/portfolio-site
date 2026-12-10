@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { preload } from "react-dom";
 import FallingLights from "./fallinglights";
+import CursorTrail from "./cursortrail";
 
 // Mapping of pathname to hero image path
 const HERO_IMAGES: Record<string, string> = {
@@ -155,7 +156,8 @@ export default function Preloader() {
           animation: firstFadeDone ? `preloader-appear 200ms ease-out ${APPEAR_DELAY_MS}ms both` : "none",
         }}
       >
-        <FallingLights interactive={false} lookAround={0.2} introSeconds={0.4} exiting={isFading} />
+        <FallingLights interactive={false} lookAround={0.5} introSeconds={0.4} exiting={isFading} />
+        <CursorTrail />
       <p
         className="text-body"
         style={{

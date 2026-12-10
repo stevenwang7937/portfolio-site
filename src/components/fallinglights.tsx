@@ -356,9 +356,9 @@ export default function FallingLights({
           pointMat.uniforms.uMouseOn.value = mouse.on;
         } else {
           // fixed point of view, looking down the shaft at a slight angle,
-          // leaning a little toward the cursor (slow and soft, so it feels like a glance)
+          // leaning toward the cursor (eased, so it feels like turning your head)
           if (hasPointer) {
-            const kl = 1 - Math.exp(-dt * 2.2);
+            const kl = 1 - Math.exp(-dt * 3.5);
             look.x += (target.x - look.x) * kl;
             look.y += (target.y - look.y) * kl;
           }
