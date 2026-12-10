@@ -43,7 +43,7 @@ function waitForImage(src: string) {
 /**
  * Full-screen loading screen, shown only when a page actually has to load:
  * a fixed (non-interactive) view of the falling-lights effect with "loading"
- * in the bottom-right corner, until the first screen is ready (hero image and
+ * in the centre of the screen, until the first screen is ready (hero image and
  * fonts). Pages whose hero is already loaded (e.g. going back to a page you
  * have seen) skip it entirely, and anything ready within APPEAR_DELAY_MS never
  * shows it. Images further down the page keep loading after it fades.
@@ -160,9 +160,11 @@ export default function Preloader() {
         className="text-body"
         style={{
           position: "absolute",
-          right: "clamp(20px, 4vw, 56px)",
-          bottom: "clamp(20px, 4vh, 48px)",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
           margin: 0,
+          paddingLeft: "0.2em", // balances the trailing letter-spacing so the word sits truly centred
           color: "rgba(220, 240, 240, 0.75)",
           letterSpacing: "0.2em",
           textTransform: "lowercase",

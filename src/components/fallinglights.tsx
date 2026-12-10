@@ -268,6 +268,8 @@ export default function FallingLights({
       let hasPointer = false;
       let pointerInside = false;
       const onMove = (e: PointerEvent) => {
+        // the loading-screen lean follows a mouse only; touches on phones/tablets leave the view still
+        if (!interactive && e.pointerType !== "mouse") return;
         hasPointer = true;
         pointerInside = true;
         target.x = (e.clientX / window.innerWidth) * 2 - 1;
