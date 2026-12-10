@@ -14,6 +14,7 @@ import {
   pointerAngle,
   snapIndex,
   stepFromWheel,
+  normalizeWheel,
 } from "./sectiondial-math";
 
 export type DialSection = {
@@ -241,7 +242,7 @@ export default function SectionDial({ sections, ariaLabel = "Page sections", scr
     if (!root) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault(); // the plate scrolls itself, not the page directly
-      const delta = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      const delta = normalizeWheel(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY, WHEEL_STEP_PX);
       const { steps, acc } = stepFromWheel(wheelAcc.current, delta, WHEEL_STEP_PX);
       wheelAcc.current = acc;
       if (steps !== 0) {

@@ -59,6 +59,17 @@ export function activeIndexFromTops(tops: number[], line: number) {
 }
 
 /**
+ * One mouse-wheel notch is reported as a different distance depending on the
+ * display: 100px at 1x, but e.g. ~67px on a 150%-scaled Windows screen. Any
+ * single event of at least half a step is taken as a notch and rounded up to a
+ * full step; trackpads send many small deltas, which pass through unchanged.
+ */
+export function normalizeWheel(delta: number, step: number) {
+  const a = Math.abs(delta);
+  return a >= step / 2 && a < step ? Math.sign(delta) * step : delta;
+}
+
+/**
  * Wheel gestures: accumulate wheel deltas and emit whole steps once the
  * accumulated distance crosses `threshold`. Returns the steps to take (signed)
  * and the remainder to carry over. Works for both mouse notches (~100px) and

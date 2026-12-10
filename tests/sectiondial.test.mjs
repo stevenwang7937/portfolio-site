@@ -14,6 +14,7 @@ import {
   pointerAngle,
   snapIndex,
   stepFromWheel,
+  normalizeWheel,
 } from "../src/components/sectiondial-math.ts";
 
 test("current item sits at the base angle; previous above, next below", () => {
@@ -135,4 +136,13 @@ test("approach: converges smoothly without overshoot, independent of frame rate"
     return v;
   };
   assert.ok(Math.abs(at(30) - at(120)) < 0.01);
+});
+
+test("normalizeWheel: a notch on a scaled display still counts as one full step", () => {
+  assert.equal(normalizeWheel(66.67, 100), 100); // 150% Windows scaling
+  assert.equal(normalizeWheel(-80, 100), -100); // 125%
+  assert.equal(normalizeWheel(100, 100), 100);
+  assert.equal(normalizeWheel(200, 100), 200); // fast spin: two notches at once
+  assert.equal(normalizeWheel(4, 100), 4); // trackpad deltas pass through
+  assert.equal(normalizeWheel(-30, 100), -30);
 });

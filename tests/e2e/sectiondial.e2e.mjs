@@ -282,6 +282,24 @@ test("the wheel animates smoothly: no jumps, no overshoot", async () => {
   assert.ok(Math.abs(samples.at(-1) - 47) < 0.3, `did not settle: ${samples.at(-1)}`);
 });
 
+test("one wheel notch flips one section on a 150%-scaled display too", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  const m = await ctx.newPage();
+  await m.route((u) => !u.hostname.match(/^(localhost|127\.0\.0\.1)$/), (r) => r.abort());
+  await m.goto(`${BASE_URL}/booked`, { waitUntil: "load" });
+  await m.waitForSelector("[aria-live=polite]", { state: "detached", timeout: 20000 });
+  await m.mouse.move(1280 - 65, 720 - 65);
+  await m.waitForTimeout(500);
+  const cur = () => m.evaluate(() => document.querySelector(".section-dial [aria-current]")?.getAttribute("href"));
+  await m.mouse.wheel(0, 100); // reported to the page as ~66.7px
+  await m.waitForTimeout(800);
+  assert.equal(await cur(), "#brief");
+  await m.mouse.wheel(0, 100);
+  await m.waitForTimeout(800);
+  assert.equal(await cur(), "#research");
+  await ctx.close();
+});
+
 test("phones: the dial is hidden and the back-to-top button is back", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const m = await ctx.newPage();
