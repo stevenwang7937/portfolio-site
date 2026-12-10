@@ -11,24 +11,45 @@
   overflow: hidden;
   
   /* Background image - using correct filename */
-  background-image: url("/images/home_hero_bg.png");
+  background-image: url("/images/home_hero_bg_lifted.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   /* Note: background color removed to allow background-image to display */
 }
 
-/* WebGL depth layer: sits over the CSS background (its fallback), under the text */
+/* Depth layer (<img-auto-parallax>): over the CSS background (its fallback), under the text */
 .home_hero__depth {
   position: absolute;
   inset: 0;
   z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Shade behind the text only: the photo is brighter now, so the left side
+   stays dark enough for the white type while the right side opens up */
+.home_hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   pointer-events: none;
+  background:
+    linear-gradient(90deg,
+      rgba(0, 0, 0, 0.45) 0%,
+      rgba(0, 0, 0, 0.3) 38%,
+      rgba(0, 0, 0, 0.08) 68%,
+      rgba(0, 0, 0, 0) 100%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 22%);
 }
 
 .home_hero__content {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin-top: 0px;
   margin-bottom: 0px;
   padding-top: 0px;
@@ -70,6 +91,10 @@
 }
 
 @media (max-width: 768px) {
+/* text spans the full width on phones, so shade evenly */
+.home_hero::after {
+  background: rgba(0, 0, 0, 0.45);
+}
 .home_hero__subtitle{
   font-size: 20px;
   max-width: 80%;

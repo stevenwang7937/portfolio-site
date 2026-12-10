@@ -7,7 +7,7 @@ import FallingLights from "./fallinglights";
 
 // Mapping of pathname to hero image path
 const HERO_IMAGES: Record<string, string> = {
-  "/": "/images/home_hero_bg.png",
+  "/": "/images/home_hero_bg_lifted.jpg",
   "/opentext": "/images/opentext/hero.png",
   "/agent": "/images/agent/agent-hero-background.png",
   "/booked": "/images/booked/hero.png",

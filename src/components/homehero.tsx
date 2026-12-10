@@ -6,7 +6,7 @@ export default function HomeHero() {
     <section className="home_hero">
       <HeroDepth
         className="home_hero__depth"
-        image="/images/home_hero_bg.png"
+        image="/images/home_hero_bg_lifted.jpg"
         depth="/images/home_hero_depth.png"
       />
 
