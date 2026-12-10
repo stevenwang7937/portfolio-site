@@ -282,15 +282,30 @@ test("the wheel animates smoothly: no jumps, no overshoot", async () => {
   assert.ok(Math.abs(samples.at(-1) - 47) < 0.3, `did not settle: ${samples.at(-1)}`);
 });
 
-test("touch: tap opens the plate, tapping elsewhere closes it", async () => {
+test("phones: the dial is hidden and the back-to-top button is back", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const m = await ctx.newPage();
+  await m.route((u) => !u.hostname.match(/^(localhost|127\.0\.0\.1)$/), (r) => r.abort());
+  for (const path of ["/booked", "/opentext", "/agent", "/tipping"]) {
+    await m.goto(`${BASE_URL}${path}`, { waitUntil: "load" });
+    assert.equal(await m.locator(".section-dial").count(), 1, path);
+    assert.ok(!(await m.locator(".section-dial").isVisible()), `dial visible on a phone at ${path}`);
+    await m.evaluate(() => window.scrollTo(0, 3000));
+    await m.waitForTimeout(400);
+    assert.ok(await m.locator(".scroll-to-top").isVisible(), `no back-to-top button at ${path}`);
+  }
+  await ctx.close();
+});
+
+test("touch (tablet): tap opens the plate, tapping elsewhere closes it", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
   const m = await ctx.newPage();
   await m.route((u) => !u.hostname.match(/^(localhost|127\.0\.0\.1)$/), (r) => r.abort());
   await m.goto(`${BASE_URL}/booked`, { waitUntil: "load" });
   await m.waitForSelector("[aria-live=polite]", { state: "detached", timeout: 20000 });
   const scale = () => m.evaluate(() => new DOMMatrixReadOnly(getComputedStyle(document.querySelector(".section-dial")).transform).a);
   assert.ok((await scale()) < 0.7);
-  await m.touchscreen.tap(390 - 30, 844 - 30);
+  await m.touchscreen.tap(1024 - 30, 1366 - 30);
   await m.waitForTimeout(600);
   assert.ok((await scale()) > 0.99, "tap did not open");
   await m.touchscreen.tap(100, 200);

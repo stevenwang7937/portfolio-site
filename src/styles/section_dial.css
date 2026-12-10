@@ -216,6 +216,16 @@ body:has(.section-dial) .scroll-to-top {
   }
 }
 
+/* ---------- phones: no dial, keep the regular back-to-top button ---------- */
+@media (max-width: 768px) {
+  .section-dial {
+    display: none;
+  }
+  body:has(.section-dial) .scroll-to-top {
+    display: flex;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .section-dial,
   .section-dial__plate {
